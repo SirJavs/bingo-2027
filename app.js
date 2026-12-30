@@ -57,7 +57,9 @@ const left = () => {
 };
 let tt; const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 4000); };
 const wa = s => 'https://wa.me/?text=' + encodeURIComponent(s);
-const link = () => base + '#partida=' + gid;
+// Las invitaciones llevan siempre a la web publicada.
+const SITE = 'https://sirjavs.github.io/bingo-2027/';
+const link = () => SITE + '#partida=' + gid;
 const show = html => { app.innerHTML = html; scrollTo(0, 0); };
 const split = html => show(`<div class="two"><div>${html}</div>${bunch()}</div>`);
 const ask = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); };
