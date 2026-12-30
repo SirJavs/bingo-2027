@@ -11,6 +11,9 @@ service cloud.firestore {
       function writing() { return old().state == 'escribiendo'; }
       function okName(n) { return n is string && n.size() > 0 && n.size() <= 20; }
 
+      // Solo puedes marcar como listo tu propio hueco.
+      function mineOnly(i) { return neu().ready[i] == old().ready[i] || old().uids[i] == request.auth.uid; }
+
       // Cambia un único hueco de jugador; los otros dos quedan igual.
       function swap(from, to) {
         let a = old().uids;
@@ -40,10 +43,10 @@ service cloud.firestore {
         // dejar libre tu hueco
         (writing() && member() && only(['uids', 'ready']) && swap(request.auth.uid, '')) ||
         // marcar tus tarjetas como terminadas
-        (writing() && member() && only(['ready']) && neu().ready.size() == 3) ||
+        (writing() && member() && only(['ready']) && neu().ready.size() == 3 && mineOnly(0) && mineOnly(1) && mineOnly(2)) ||
         // crear el tablero
         (writing() && member() && only(['state', 'seed', 'm'])
-          && old().ready == [true, true, true]
+          && old().ready == [true, true, true] && !('' in old().uids)
           && neu().state == 'jugando' && neu().seed is int && neu().m.size() == 30) ||
         // comprobar predicciones y objetivos
         (member() && old().state == 'jugando' && only(['m', 'h'])
