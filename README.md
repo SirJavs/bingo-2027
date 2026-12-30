@@ -1,28 +1,22 @@
 # Bingo 2027
 
-Un bingo de predicciones para tres amigos. Cada uno escribe 5 cosas sobre los otros dos y, a final de 2027, se comprueba cuáles se han cumplido.
+Un bingo de predicciones para tres amigos. Cada uno escribe 5 cosas sobre cada uno de los otros dos y, a final de 2027, se comprueba cuáles se han cumplido.
 
 ## Cómo se juega
 
-1. Uno abre la web, escribe los tres nombres y manda a cada amigo su enlace.
-2. Cada amigo escribe 5 predicciones y 3 objetivos, y devuelve el enlace que le da la web.
-3. Con las 15 predicciones se crea un tablero de 4×4 con un comodín.
-4. Al tocar una casilla se marca como cumplida, no cumplida o pendiente.
-5. Una fila, una columna, una diagonal o las cuatro esquinas sacan un objetivo al azar, que se cumple entre los tres.
+1. Uno entra con Google, escribe los tres nombres e invita a los otros por WhatsApp.
+2. Cada uno entra con su cuenta, elige su nombre y rellena 10 predicciones y 3 objetivos. Se guardan solos y se pueden editar hasta que se crea el tablero.
+3. Cuando los tres están listos, cualquiera crea el tablero de 5×6.
+4. Al tocar una casilla se marca como cumplida, no cumplida o pendiente. Los tres lo ven al momento.
+5. Una fila, una columna, una diagonal de cinco o las cuatro esquinas sacan un objetivo al azar, que se cumple entre los tres.
 
-## Dónde se guarda
+## Conectar Firebase
 
-No hay servidor. El tablero se guarda en `tablero.json`, en la raíz de este repositorio:
+1. En [console.firebase.google.com](https://console.firebase.google.com), crea un proyecto con el plan gratuito (Spark). Google Analytics no hace falta.
+2. **Authentication** → Comenzar → activa **Google**.
+3. **Authentication** → Configuración → Dominios autorizados → añade `sirjavs.github.io`.
+4. **Firestore Database** → crea la base de datos en modo producción, en una región europea.
+5. **Firestore Database** → Reglas → pega el contenido de `firestore.rules` y publica.
+6. **Configuración del proyecto** → Tus apps → Web → registra la app y copia `firebaseConfig` en `config.js`.
 
-- **Primera vez:** pulsa «Guardar en GitHub» en la web, pega el contenido en el archivo nuevo y haz commit.
-- **Cambios:** el mismo botón abre el archivo para sustituir su contenido.
-
-Hasta que se guarda, el tablero solo existe en el navegador de quien lo creó y en el enlace que comparta.
-
-El repositorio es público, así que cualquiera puede leer `tablero.json`. Si preferís que no se vea, no lo guardéis aquí y conservad el enlace del tablero, que lo lleva dentro.
-
-## Probarlo en local
-
-```
-python3 -m http.server
-```
+La configuración de `config.js` no es secreta. Los datos los protegen las reglas: solo los tres jugadores ven el tablero, y nadie ve las tarjetas de otro hasta que se crea.

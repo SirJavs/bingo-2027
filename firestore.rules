@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /games/{g} {
+      function signed() { return request.auth != null; }
+      function old() { return resource.data; }
+      function neu() { return request.resource.data; }
+      function member() { return signed() && request.auth.uid in resource.data.uids; }
+      function only(keys) { return neu().diff(old()).affectedKeys().hasOnly(keys); }
+      function writing() { return old().state == 'escribiendo'; }
+      function okName(n) { return n is string && n.size() > 0 && n.size() <= 20; }
+
+      // Cambia un único hueco de jugador; los otros dos quedan igual.
+      function swap(from, to) {
+        let a = old().uids;
+        let b = neu().uids;
+        return b.size() == 3 && (
+          (a[0] == from && b[0] == to && a[1] == b[1] && a[2] == b[2]) ||
+          (a[1] == from && b[1] == to && a[0] == b[0] && a[2] == b[2]) ||
+          (a[2] == from && b[2] == to && a[0] == b[0] && a[1] == b[1]));
+      }
+
+      // Con el enlace se ve la partida mientras se escribe; después, solo los tres.
+      allow get: if signed() && (resource == null || writing() || member());
+      allow list: if signed() && request.auth.uid in resource.data.uids;
+
+      allow create: if signed()
+        && neu().keys().hasOnly(['names', 'uids', 'ready', 'state', 'seed', 'm', 'h', 'created'])
+        && neu().names.size() == 3
+        && okName(neu().names[0]) && okName(neu().names[1]) && okName(neu().names[2])
+        && neu().uids == [request.auth.uid, '', '']
+        && neu().ready == [false, false, false]
+        && neu().state == 'escribiendo' && neu().seed == 0
+        && neu().m == [] && neu().h == [] && neu().created == request.time;
+
+      allow update: if signed() && (
+        // elegir quién eres
+        (writing() && !member() && only(['uids']) && swap('', request.auth.uid)) ||
+        // dejar libre tu hueco
+        (writing() && member() && only(['uids', 'ready']) && swap(request.auth.uid, '')) ||
+        // marcar tus tarjetas como terminadas
+        (writing() && member() && only(['ready']) && neu().ready.size() == 3) ||
+        // crear el tablero
+        (writing() && member() && only(['state', 'seed', 'm'])
+          && old().ready == [true, true, true]
+          && neu().state == 'jugando' && neu().seed is int && neu().m.size() == 30) ||
+        // comprobar predicciones y objetivos
+        (member() && old().state == 'jugando' && only(['m', 'h'])
+          && neu().m.size() == 30 && neu().h.size() <= 16));
+
+      match /cards/{u} {
+        function game() { return get(/databases/$(database)/documents/games/$(g)).data; }
+        function mine() { return request.auth != null && request.auth.uid == u; }
+
+        // Nadie ve las tarjetas de otro hasta que se crea el tablero.
+        allow read: if mine()
+          || (request.auth != null && request.auth.uid in game().uids && game().state == 'jugando');
+        allow create, update: if mine() && u in game().uids && game().state == 'escribiendo'
+          && request.resource.data.keys().hasOnly(['p', 'o'])
+          && request.resource.data.p.size() == 10 && request.resource.data.p.join('').size() <= 800
+          && request.resource.data.o.size() == 3 && request.resource.data.o.join('').size() <= 300;
+        allow delete: if mine() && game().state == 'escribiendo';
+      }
+    }
+  }
+}
